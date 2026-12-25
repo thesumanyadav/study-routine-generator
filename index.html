@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Routine Generator — Exam Timetable Maker for Students</title>
+<meta name="description" content="Free study routine generator: enter subjects, exam date and hours per day. Get a daily timetable with harder subjects repeated more, revision day, print/PDF.">
+<style>
+:root{--blue:#1769d6;--ink:#14213d;--muted:#5b6b82;--line:#dbe6f5;--bg:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+header{text-align:center;margin:18px 0 22px}h1{font-size:clamp(26px,4vw,40px);margin:0 0 8px}header p{color:var(--muted);margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(23,105,214,.08);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13px;color:var(--muted);padding:8px 6px}td{padding:5px 6px;border-top:1px solid #eef3fb}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:15px}
+.btn.secondary{background:#eaf2ff;color:var(--blue)}.btn.danger{background:#fff0f0;color:#c62828;padding:9px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.summary{background:#eef5ff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:17px;margin-bottom:14px}
+.day h3{margin:0 0 8px}.rev{color:var(--blue);font-weight:800}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
+@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;break-inside:avoid}input,select{border:0}}
+</style></head>
+<body><div class="wrap">
+<header><h1>📚 Study Routine Generator</h1>
+<p>Subjects + exam date + hours per day = your daily timetable. Harder subjects repeat more. Last day = revision.</p></header>
+<section class="card no-print">
+<div class="row"><h2 style="margin:0">Your subjects</h2>
+<div><button class="btn secondary" id="sample">SEE sample</button> <button class="btn secondary" id="add">+ Add subject</button></div></div>
+<table><thead><tr><th>Subject</th><th style="width:180px">Difficulty</th><th style="width:60px"></th></tr></thead><tbody id="subjects"></tbody></table>
+<div class="grid" style="margin-top:16px">
+<div><label>Exam date</label><input id="exam" type="date"></div>
+<div><label>Hours per day</label><input id="hours" type="number" min="1" max="12" value="4"></div>
+<div><label>Start time</label><input id="start" type="time" value="06:00"></div>
+<div><label>Session minutes</label><select id="session"><option>25</option><option>40</option><option selected>50</option><option>60</option><option>90</option></select></div>
+</div>
+<div class="row" style="margin-top:18px"><span id="error" style="color:#c62828;font-weight:600"></span>
+<button class="btn" id="generate">Generate my routine ✨</button></div>
+</section>
+<div id="output"></div>
+<div class="row no-print" id="actions" style="display:none">
+<button class="btn secondary" id="copy">Copy routine text</button>
+<button class="btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+</div>
+<footer>Open source by <a href="https://sumankumaryadav.com.np">Suman Yadav Dev</a> · Free for students · Data stays in your browser.</footer>
+</div>
+<script type="module">
+import { buildStudyPlan } from "./src/routine.js";
+const $ = id => document.getElementById(id);
+const subjectsEl = $("subjects");
+$("exam").value = new Date(Date.now() + 30*86400000).toISOString().slice(0,10);
+function addSubject(name="", difficulty=2){
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td><input class="name" placeholder="Mathematics" value="${name.replaceAll('"','&quot;')}"></td><td><select class="diff"><option value="1">Easy</option><option value="2">Medium</option><option value="3">Hard</option></select></td><td><button class="btn danger" aria-label="Remove">✕</button></td>`;
+  tr.querySelector(".diff").value=String(difficulty);
+  tr.querySelector(".danger").onclick=()=>tr.remove();
+  subjectsEl.appendChild(tr);
+}
+function readSubjects(){return [...subjectsEl.querySelectorAll("tr")].map(tr=>({name:tr.querySelector(".name").value,difficulty:tr.querySelector(".diff").value}));}
+let lastPlan=null;
+function generate(){
+  try{
+    $("error").textContent="";
+    lastPlan=buildStudyPlan({subjects:readSubjects(),examDate:$("exam").value,hoursPerDay:$("hours").value,sessionMinutes:$("session").value,breakMinutes:10,startTime:$("start").value});
+    const p=lastPlan;
+    $("output").innerHTML=`<div class="summary">🎯 <strong>${p.daysLeft} days</strong> to exam (${p.examDate}) · <strong>${p.sessionsPerDay} sessions/day</strong> · ${p.sessionMinutes} min study + 10 min break</div>`+
+    p.days.map((d,i)=>`<section class="card day"><h3>Day ${i+1} — ${d.dayName}, ${d.date} ${d.revisionDay?'<span class="rev">· Revision day</span>':""}</h3><table><thead><tr><th>Time</th><th>Subject</th><th>Focus</th></tr></thead><tbody>${d.sessions.map(s=>`<tr><td style="white-space:nowrap">${s.start} – ${s.end}</td><td><strong>${s.subject.replaceAll("<","&lt;")}</strong></td><td>${s.focus}</td></tr>`).join("")}</tbody></table></section>`).join("");
+    $("actions").style.display="flex";
+    localStorage.setItem("study-routine-draft",JSON.stringify({subjects:readSubjects(),exam:$("exam").value,hours:$("hours").value,start:$("start").value,session:$("session").value}));
+  }catch(e){$("error").textContent=e.message;}
+}
+$("add").onclick=()=>addSubject();
+$("generate").onclick=generate;
+$("sample").onclick=()=>{subjectsEl.innerHTML="";[["Mathematics",3],["Science",3],["English",2],["Nepali",1],["Social Studies",2],["Optional Math",3]].forEach(([n,d])=>addSubject(n,d));generate();};
+$("copy").onclick=async()=>{if(!lastPlan)return;const text=lastPlan.days.map((d,i)=>`Day ${i+1} ${d.date}\n`+d.sessions.map(s=>`${s.start}-${s.end} ${s.subject}`).join("\n")).join("\n\n");await navigator.clipboard.writeText(text);$("copy").textContent="Copied ✅";};
+try{const saved=JSON.parse(localStorage.getItem("study-routine-draft")||"null");if(saved?.subjects?.length){saved.subjects.forEach(s=>addSubject(s.name,s.difficulty));$("exam").value=saved.exam;$("hours").value=saved.hours;$("start").value=saved.start;$("session").value=saved.session;}else $("sample").click();}catch{$("sample").click();}
+generate();
+</script></body></html>
