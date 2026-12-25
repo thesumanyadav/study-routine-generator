@@ -1,0 +1,12 @@
+{
+  "name": "study-routine-generator",
+  "version": "0.1.0",
+  "description": "Free study routine generator: subjects + exam date + hours per day = daily timetable with weighted hard subjects and revision day.",
+  "type": "module",
+  "scripts": { "test": "node --test", "start": "npx --yes serve ." },
+  "keywords": ["study", "routine", "timetable", "exam", "student", "nepal", "see", "neb"],
+  "license": "MIT",
+  "author": "Suman Yadav (Suman Yadav Dev)",
+  "homepage": "https://sumankumaryadav.com.np",
+  "engines": { "node": ">=18" }
+}
