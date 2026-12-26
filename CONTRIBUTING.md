@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve nepali-number-words.
+Thanks for helping improve study-routine-generator.
 
 1. Fork the repo and create a branch.
 2. Make your change and add or update tests in `test/`.
